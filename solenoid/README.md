@@ -15,7 +15,7 @@ Optimization and analysis of solenoid receive coils for neonatal MRI.
 | Parameter | Range |
 |-----------|-------|
 | Clearance (head AP surface to winding) | 10–25 mm |
-| Number of turns | 3–10 |
+| Number of turns | 3 to the most that fit in the max length at the min gap (15) |
 | Gap between wire surfaces | 5–20 mm |
 
 Wire diameter fixed at 1.291 mm (16 AWG). The solenoid axis is SI; the

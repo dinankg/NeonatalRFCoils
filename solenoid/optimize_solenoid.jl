@@ -107,8 +107,12 @@ println("Brain SI: $(round(brain.brain_si_m*100,digits=1)) cm  →  " *
         "coil length: $(round(min_coil_length*100,digits=1))–$(round(max_coil_length*100,digits=1)) cm\n")
 
 clearances    = range(0.010, 0.025, length=4)
-n_turns_range = 3:1:10
 spacings      = range(5e-3, 20e-3, length=16)   # 5–20 mm gap between wire surfaces
+# Upper turn count: as many turns as fit in max_coil_length at the minimum gap
+const N_TURNS_MAX = floor(Int, max_coil_length / (WIRE_D + first(spacings)))
+n_turns_range = 3:1:N_TURNS_MAX
+println("Turns: $(first(n_turns_range))–$N_TURNS_MAX " *
+        "(max that fits in $(round(max_coil_length*100, digits=1)) cm at a $(round(first(spacings)*1e3, digits=1)) mm gap)")
 
 total = length(clearances) * length(n_turns_range) * length(spacings)
 println("Evaluating $total designs (n_grid=$N_GRID_SEARCH)...")
