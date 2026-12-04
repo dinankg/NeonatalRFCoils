@@ -14,26 +14,44 @@ Optimization and analysis of solenoid receive coils for neonatal MRI.
 
 | Parameter | Range |
 |-----------|-------|
-| Clearance (head-to-coil gap) | 10–30 mm |
-| Number of turns | 4–14 |
-| Turn-to-turn insulation | 0.05–0.30 mm |
+| Clearance (head AP surface to winding) | 10–25 mm |
+| Number of turns | 3 to the most that fit in the max length at the min gap (15) |
+| Gap between wire surfaces | 5–20 mm |
 
-Wire diameter fixed at 1.5 mm (AWG 15).
+Wire diameter fixed at 1.291 mm (16 AWG). The solenoid axis is SI; the
+radius is `head_AP/2 + clearance`, because AP is the widest in-plane axis
+of the head.
 
 **Constraints:**
-- Radius > head LR/2 + 8 mm minimum clearance
-- SRF > 3 × f0 (lumped-element regime)
-- Winding physically feasible (turn spacing > wire diameter)
+- Radius ≥ head AP/2 + 8 mm
+- Coil length between 0.9 × brain SI extent and 10 cm
+- SRF > 2 × f0 (Medhurst self-capacitance estimate)
 
-**Figure of Merit:**
+**SNR model (per voxel):**
 ```
-FOM = √(SNR_GM × Uniformity)
+SNR = B1 / √(4 k_B (T_coil·R_AC + T_sample·R_sample))
+R_AC     = R_DC × (F_skin + F_prox)        skin + proximity effect
+R_sample = Σ σ|E|² ΔV over head tissue      inductive E-field estimate
 ```
-where `Uniformity = 1 - CV(B1)` over the brain volume.
+
+**Figures of merit:**
+```
+FOM     = √(SNR_GM × Uniformity)
+FOM_geo = √(B1_GM/√(wire length) × Uniformity)   geometry-only baseline
+```
+where `Uniformity = 1 − CV(B1)` over gray + white matter.
+
+**Turn-count sweep plot:** at the maximum length and the best design's
+radius, SNR as a % of the head-noise limit (the SNR with zero coil noise)
+and the SNR gain per added turn. It marks where head noise equals coil
+noise and where the proximity model becomes optimistic (pitch < 2 × wire
+diameter), to help choose how many turns, and therefore breaks, are worth it.
 
 ## Run
 
-```julia
-using NeonatalRFCoils, LowFieldRFCoils, BiotSavartRF, LinearAlgebra, GLMakie
-include("solenoid/optimize_solenoid.jl")
+GLMakie must be available (for example, installed in your default Julia
+environment):
+
+```bash
+julia --project=. solenoid/optimize_solenoid.jl
 ```
