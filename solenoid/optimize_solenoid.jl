@@ -107,7 +107,7 @@ println("Brain SI: $(round(brain.brain_si_m*100,digits=1)) cm  →  " *
         "coil length: $(round(min_coil_length*100,digits=1))–$(round(max_coil_length*100,digits=1)) cm\n")
 
 clearances    = range(0.010, 0.025, length=4)
-n_turns_range = 3:1:9
+n_turns_range = 3:1:10
 spacings      = range(5e-3, 20e-3, length=16)   # 5–20 mm gap between wire surfaces
 
 total = length(clearances) * length(n_turns_range) * length(spacings)
