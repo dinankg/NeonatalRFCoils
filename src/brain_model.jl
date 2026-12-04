@@ -179,7 +179,7 @@ function Base.show(io::IO, b::NeonatalBrain)
     println(io, "  Head (AP×LR×SI):    $(round(b.head_ap_m*100,digits=1)) × $(round(b.head_lr_m*100,digits=1)) × $(round(b.head_si_m*100,digits=1)) cm")
     println(io, "  Brain (AP×LR×SI):   $(round(b.brain_ap_m*100,digits=1)) × $(round(b.brain_lr_m*100,digits=1)) × $(round(b.brain_si_m*100,digits=1)) cm")
     println(io, "  Brain volume:       $(round(brain_volume(b), digits=1)) cm³")
-    println(io, "  Skull thickness:    $(round(b.skull_thickness_m*10, digits=2)) mm")
+    println(io, "  Skull thickness:    $(round(b.skull_thickness_m*1000, digits=2)) mm")
     print(io,   "─"^52)
 end
 

@@ -45,44 +45,51 @@ end
 const ε₀ = 8.854187817e-12  # F/m
 
 # ── Gabriel 4-Cole-Cole parameters ───────────────────────────────────────────
-# Format: (ε_inf, Δε₁, τ₁, α₁, Δε₂, τ₂, α₂, Δε₃, τ₃, α₃, Δε₄, τ₄, α₄, σ_static)
-# Parameters from Gabriel et al. 1996 for adult tissues (we apply age corrections)
+# Gabriel S, Lau RW, Gabriel C (1996) Phys Med Biol 41:2271 (Part III, Table 1),
+# adult tissues; neonatal corrections are applied in `neonatal_correction`.
+#
+# NOTE ON UNITS: the published table gives τ₁ in ps, τ₂ in ns, τ₃ in µs and
+# τ₄ in ms. All τ below are converted to SECONDS explicitly. (An earlier
+# version scaled every τ by 1e-12, which pushed the β/α dispersions into the
+# MHz band and inflated σ at 5.8 MHz by 2–4 orders of magnitude.)
+#
+# Tissue mapping: Skull → "Bone (Cortical)", Scalp → "Skin (Wet)".
+const psec, nsec, µsec, msec = 1e-12, 1e-9, 1e-6, 1e-3
 
 const GABRIEL_PARAMS = Dict(
-    # tissue => (ε_inf, [Δεₙ, τₙ [ps], αₙ for n=1..4], σ_static)
     :csf => (
-        ε_inf=84.0,
-        Δε=[7.0e1, 5.0e1, 0.0,    0.0],
-        τ =[7.96, 1.592e3, 0.0,   0.0] .* 1e-12,
-        α =[0.0,  0.0,     0.0,   0.0],
-        σ=1.79),   # S/m — CSF is essentially saline
+        ε_inf=4.0,
+        Δε=[65.0,         40.0,         0.0,          0.0],
+        τ =[7.958psec,      1.592nsec,      159.155µsec,    15.915msec],
+        α =[0.10,         0.00,         0.00,         0.00],
+        σ=2.0),
 
     :gray_matter => (
         ε_inf=4.0,
-        Δε=[4.5e1, 4.0e2, 2.0e5,  4.5e7],
-        τ =[7.96,  15.92, 1.062e4, 5.305e6] .* 1e-12,
-        α =[0.1,   0.15,  0.22,    0.0],
+        Δε=[45.0,         400.0,        2.0e5,        4.5e7],
+        τ =[7.958psec,      15.915nsec,     106.103µsec,    5.305msec],
+        α =[0.10,         0.15,         0.22,         0.00],
         σ=0.02),
 
     :white_matter => (
         ε_inf=4.0,
-        Δε=[3.2e1, 1.0e2, 4.0e4,  3.5e7],
-        τ =[7.96,  7.958, 5.305e3, 1.592e6] .* 1e-12,
-        α =[0.1,   0.1,   0.3,     0.02],
+        Δε=[32.0,         100.0,        4.0e4,        3.5e7],
+        τ =[7.958psec,      7.958nsec,      53.052µsec,     7.958msec],
+        α =[0.10,         0.10,         0.30,         0.02],
         σ=0.02),
 
-    :skull => (
-        ε_inf=4.0,
-        Δε=[1.0e1, 1.8e2, 2.0e5,  2.0e7],
-        τ =[7.96,  79.58, 1.592e4, 1.592e6] .* 1e-12,
-        α =[0.2,   0.2,   0.2,     0.0],
+    :skull => (     # Bone (Cortical)
+        ε_inf=2.5,
+        Δε=[10.0,         180.0,        5.0e3,        1.0e5],
+        τ =[13.263psec,     79.577nsec,     159.155µsec,    15.915msec],
+        α =[0.20,         0.20,         0.20,         0.00],
         σ=0.02),
 
-    :scalp => (
+    :scalp => (     # Skin (Wet)
         ε_inf=4.0,
-        Δε=[3.9e1, 2.6e2, 3.0e4,  3.0e7],
-        τ =[7.96,  7.958, 1.592e3, 1.592e5] .* 1e-12,
-        α =[0.1,   0.0,   0.16,    0.2],
+        Δε=[39.0,         280.0,        3.0e4,        3.0e4],
+        τ =[7.958psec,      79.577nsec,     1.592µsec,      1.592msec],
+        α =[0.10,         0.00,         0.16,         0.20],
         σ=0.0004),
 )
 
