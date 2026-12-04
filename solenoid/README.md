@@ -41,6 +41,12 @@ FOM_geo = √(B1_GM/√(wire length) × Uniformity)   geometry-only baseline
 ```
 where `Uniformity = 1 − CV(B1)` over gray + white matter.
 
+**Turn-count sweep plot:** at the maximum length and the best design's
+radius, SNR as a % of the head-noise limit (the SNR with zero coil noise)
+and the SNR gain per added turn. It marks where head noise equals coil
+noise and where the proximity model becomes optimistic (pitch < 2 × wire
+diameter), to help choose how many turns, and therefore breaks, are worth it.
+
 ## Run
 
 GLMakie must be available (for example, installed in your default Julia

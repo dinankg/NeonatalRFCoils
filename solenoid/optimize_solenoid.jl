@@ -256,6 +256,85 @@ make_landscape(r -> r.fom_geo,
     "Geometry-only FOM   [B1/√(wire length): no proximity or sample noise]",
     :inferno, best_geo, :cyan; alt=best)
 
+# ── SNR vs number of turns at fixed length (where head noise flattens it) ─────
+# Coil length is fixed at max_coil_length and the radius at the best design's;
+# the gap shrinks as turns are added. The "head-noise limit" is the SNR with
+# zero coil noise: signal and head-noise voltage both scale with N, so it does
+# not depend on N, and SNR / limit = √(head share of noise power).
+const K_B           = 1.380649e-23
+const T_COIL        = 290.0   # [K] matches analyze_coil defaults
+const T_SAMPLE      = 310.0   # [K]
+const GAP_MIN_SWEEP = 1e-3    # [m] sweep down to a 1 mm gap
+
+noise_density(R_coil, R_samp) = sqrt(4K_B * (T_COIL*R_coil + T_SAMPLE*R_samp)) * 1e9  # nV/√Hz
+
+function turns_sweep(radius; L=max_coil_length)
+    Ns = ceil(Int, L / (WIRE_D + last(spacings))):floor(Int, L / (WIRE_D + GAP_MIN_SWEEP))
+    map(Ns) do N
+        gap  = L / N - WIRE_D
+        coil = Solenoid(radius=radius, n_turns=N, wire_diameter=WIRE_D,
+                        insulation=gap/2, n_seg_turn=N_SEG_TURN)
+        res  = analyze_coil(coil, brain, f0; n_grid=N_GRID_SEARCH, verbose=false)
+        cp   = res.circuit
+        gm   = res.tissue_mask .== GrayMatter
+        b1   = mean_of(res.b1_map[gm])
+        R_skin = cp.R_ac - cp.R_dc * cp.proximity_factor
+        (N=N, gap=gap,
+         snr        = b1 / noise_density(cp.R_ac,  res.R_sample),
+         snr_noprox = b1 / noise_density(R_skin,   res.R_sample),
+         limit      = b1 / noise_density(0.0,      res.R_sample),
+         R_skin=R_skin, R_ac=cp.R_ac, R_sample=res.R_sample)
+    end
+end
+
+println("\nSweeping turn count at L = $(round(max_coil_length*100,digits=1)) cm, " *
+        "radius = $(fmt(best.radius*100,2)) cm...")
+sweep  = turns_sweep(best.radius)
+Ns     = [s.N for s in sweep]
+frac   = [100 * s.snr / s.limit for s in sweep]
+frac0  = [100 * s.snr_noprox / s.limit for s in sweep]
+gain   = 100 .* ([s.snr for s in sweep[2:end]] ./ [s.snr for s in sweep[1:end-1]] .- 1)
+# Head noise = coil noise (skin only): first N where T_s·R_s ≥ T_c·R_skin
+i0     = something(findfirst(s -> T_SAMPLE*s.R_sample >= T_COIL*s.R_skin, sweep), length(sweep))
+N0     = Ns[i0]
+# Proximity model needs pitch ≳ 2d; beyond this N it is optimistic
+N_valid = floor(Int, max_coil_length / (2WIRE_D))
+
+println("  " * rpad("N",4) * rpad("Gap mm",8) * rpad("% of limit",12) * rpad("no-prox %",11) * "gain/turn %")
+for (i, s) in enumerate(sweep)
+    (i == 1 || s.N % 3 == 0 || s.N == N0) || continue
+    println("  " * rpad(s.N,4) * rpad(fmt(s.gap*1e3,1),8) * rpad(fmt(frac[i],1),12) *
+            rpad(fmt(frac0[i],1),11) * (i > 1 ? fmt(gain[i-1],2) : "—"))
+end
+println("  Head noise = coil noise at N ≈ $N0 (gap $(fmt(sweep[i0].gap*1e3,1)) mm)")
+
+tickN  = filter(n -> n % 3 == 0, Ns)
+ticklb = ["$(n)\n$(fmt(max_coil_length/n*1e3 - WIRE_D*1e3, 1))" for n in tickN]
+
+fig6 = Figure(size=(820, 640), fontsize=13)
+ax_f = Axis(fig6[1,1], ylabel="Mean GM SNR\n[% of head-noise limit]",
+            title="SNR vs turns at fixed length $(round(max_coil_length*100,digits=1)) cm, " *
+                  "r = $(fmt(best.radius*100,2)) cm, wire $(fmt(WIRE_D*1e3,3)) mm",
+            xticks=(tickN, ticklb))
+vspan!(ax_f, N_valid + 0.5, last(Ns) + 0.5, color=(:gray, 0.15),
+       label="pitch < 2d: proximity model optimistic")
+lines!(ax_f, Ns, frac0, color=:gray40, linestyle=:dash, linewidth=2,
+       label="Head noise only (no proximity loss)")
+lines!(ax_f, Ns, frac, color=:royalblue, linewidth=2.5,
+       label="Full model (skin + proximity + head noise)")
+vlines!(ax_f, [N0], color=:tomato, linestyle=:dot, linewidth=2,
+        label="Head noise = coil noise (N = $N0)")
+axislegend(ax_f, position=:rb, framevisible=false, labelsize=11)
+
+ax_g = Axis(fig6[2,1], xlabel="Turns N  /  gap [mm]",
+            ylabel="SNR gain per\nadded turn [%]", xticks=(tickN, ticklb))
+vspan!(ax_g, N_valid + 0.5, last(Ns) + 0.5, color=(:gray, 0.15))
+barplot!(ax_g, Ns[2:end], gain, color=:royalblue)
+vlines!(ax_g, [N0], color=:tomato, linestyle=:dot, linewidth=2)
+linkxaxes!(ax_f, ax_g)
+rowsize!(fig6.layout, 1, Relative(0.62))
+display(GLMakie.Screen(), fig6)
+
 # ── High-resolution analysis of best design ───────────────────────────────────
 const N_GRID_HR = 21   # odd, so a voxel plane lies exactly on y = 0
 println("\nRunning high-resolution analysis of best FOM design (n_grid=$N_GRID_HR)...")
